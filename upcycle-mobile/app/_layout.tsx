@@ -3,8 +3,10 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { useEffect } from 'react';
 import { View, Text, ActivityIndicator, Pressable } from 'react-native';
 import '../global.css';
-import { ThemeProvider } from '../context/ThemeContext';
-import { useFonts } from 'expo-font';
+import { ThemeProvider, useTheme } from '../context/ThemeContext';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Label, Icon } from '../components/ui';
+import { palette, type } from '../constants/design';
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
@@ -13,17 +15,17 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         flex: 1,
         padding: 24,
         justifyContent: 'center',
-        backgroundColor: '#fafaf8',
+        backgroundColor: palette.light.canvas,
         gap: 16,
       }}
     >
       <Text
         accessibilityRole="header"
-        style={{ fontSize: 24, fontWeight: '600', color: '#191c1a' }}
+        style={{ fontSize: 28, fontWeight: '700', color: palette.light.text, letterSpacing: -0.7 }}
       >
         This screen could not load
       </Text>
-      <Text style={{ fontSize: 16, color: '#5e6560' }}>
+      <Text style={{ fontSize: 16, lineHeight: 24, color: palette.light.secondary }}>
         Refresh Upcycle to try again. Your saved records remain in the database.
       </Text>
       <Pressable
@@ -31,7 +33,12 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         onPress={() => {
           void retry();
         }}
-        style={{ minHeight: 44, borderRadius: 14, padding: 14, backgroundColor: '#15803d' }}
+        style={{
+          minHeight: 52,
+          borderRadius: 16,
+          padding: 16,
+          backgroundColor: palette.light.accent,
+        }}
       >
         <Text style={{ color: '#fff', fontSize: 16 }}>Reload Upcycle</Text>
       </Pressable>
@@ -41,6 +48,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 function RootLayoutNav() {
   const { user, loading } = useAuth();
+  const { colors, reducedMotion } = useTheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -77,17 +85,44 @@ function RootLayoutNav() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-[#fafaf8] dark:bg-[#121413]">
-        <ActivityIndicator size="large" color="#15803d" />
-        <Text className="text-xs font-semibold text-stone-500 dark:text-stone-400 mt-3 tracking-wide">
-          Connecting to Upcycle Campus...
-        </Text>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.canvas,
+          gap: 20,
+        }}
+      >
+        <View
+          style={{
+            width: 76,
+            height: 76,
+            borderRadius: 26,
+            backgroundColor: colors.tint,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="leaf-outline" size={36} color={colors.accent} />
+        </View>
+        <Label style={type.title}>Upcycle</Label>
+        <ActivityIndicator color={colors.accent} />
+        <Label style={[type.footnote, { color: colors.secondary }]}>
+          Getting your workspace ready…
+        </Label>
       </View>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.canvas },
+        animation: reducedMotion ? 'none' : 'default',
+      }}
+    >
       <Stack.Screen name="index" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(admin)" />
@@ -100,23 +135,13 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    'Jakarta-400': require('../assets/fonts/Jakarta-400.ttf'),
-    'Jakarta-500': require('../assets/fonts/Jakarta-500.ttf'),
-    'Jakarta-600': require('../assets/fonts/Jakarta-600.ttf'),
-    'Jakarta-700': require('../assets/fonts/Jakarta-700.ttf'),
-  });
-  if (!fontsLoaded && !fontError)
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator />
-      </View>
-    );
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <RootLayoutNav />
-      </AuthProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <RootLayoutNav />
+        </AuthProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

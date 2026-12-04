@@ -1,74 +1,97 @@
-// Create, edit, and confirm a record through the shared form controller.
 import { useState } from 'react';
-import { View, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ScrollView, ActivityIndicator } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
-import { Label, Control } from '../WorkspaceShell';
+import { Label, Control, Notice, Surface } from '../ui';
+import Sheet from '../Sheet';
 import type { useFeatureData } from '../../../shared/use-feature.mjs';
 import FeatureField from './FeatureField';
+import { type } from '../../constants/design';
 
 export default function FeatureForm({ state }: { state: ReturnType<typeof useFeatureData> }) {
   const { colors } = useTheme();
   const { form, values, options, formError, optionsLoading, busy } = state;
   const [uploadBusy, setUploadBusy] = useState(false);
+  const destructive =
+    !!form?.definition.confirm && /delete|deactivat|remove|cancel/i.test(form?.label || '');
+  const title =
+    form?.label === 'Add record'
+      ? { waste: 'Log waste', events: 'Create event', listings: 'Add listing' }[
+          state.feature?.key || ''
+        ] || form.label
+      : form?.label || 'Record';
   return (
-    <Modal
+    <Sheet
       visible={!!form}
-      animationType="slide"
-      onRequestClose={() => {
-        if (!uploadBusy) state.closeForm();
-      }}
+      title={title}
+      subtitle={
+        form?.definition.confirm
+          ? 'Review this action before continuing.'
+          : 'Add the details below.'
+      }
+      dismissible={!busy && !uploadBusy}
+      onClose={state.closeForm}
+      footer={
+        <View style={{ gap: 4 }}>
+          <Control
+            title={
+              busy
+                ? 'Saving…'
+                : uploadBusy
+                  ? 'Uploading…'
+                  : form?.definition.confirm
+                    ? form.label
+                    : 'Save record'
+            }
+            primary={!destructive}
+            destructive={destructive}
+            disabled={busy || optionsLoading || uploadBusy}
+            onPress={() => {
+              void state.submit();
+            }}
+          />
+          <Control title="Cancel" quiet disabled={busy || uploadBusy} onPress={state.closeForm} />
+        </View>
+      }
     >
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 20, gap: 20 }}
-          >
-            <Label accessibilityRole="header" style={{ fontFamily: 'Jakarta-700', fontSize: 22 }}>
-              {form?.label}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24, gap: 24 }}
+      >
+        {form?.definition.confirm && (
+          <Surface>
+            <Label>
+              Confirm this action for the selected record. Review the details before continuing.
             </Label>
-            {form?.definition.confirm && (
-              <Label>Confirm this action for the selected saved record.</Label>
-            )}
-            {form?.definition.fields.map((field) => (
-              <View key={field.key} style={{ gap: 8 }}>
-                <Label style={{ fontFamily: 'Jakarta-500' }}>
-                  {field.label}
-                  {field.required ? ' *' : ''}
-                </Label>
-                <FeatureField
-                  field={field}
-                  value={values[field.key]}
-                  options={options[field.key]}
-                  onChange={(value) => state.updateValue(field.key, value)}
-                  onBusy={setUploadBusy}
-                />
-              </View>
-            ))}
-            {optionsLoading && <Label>Loading saved choices…</Label>}
-            {formError ? (
-              <Label accessibilityRole="alert" style={{ color: '#be123c' }}>
-                {formError}
-              </Label>
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Control
-                title={busy ? 'Saving…' : form?.definition.confirm ? 'Confirm' : 'Save'}
-                primary
-                disabled={busy || optionsLoading || uploadBusy}
-                onPress={() => {
-                  void state.submit();
-                }}
-              />
-              <Control title="Cancel" disabled={busy || uploadBusy} onPress={state.closeForm} />
+          </Surface>
+        )}
+        {form?.definition.fields.map((field) => (
+          <View key={field.key} style={{ gap: 9 }}>
+            <View
+              style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}
+            >
+              <Label style={{ fontSize: 15, fontWeight: '600' }}>{field.label}</Label>
+              {!field.required && (
+                <Label style={[type.footnote, { color: colors.secondary }]}>Optional</Label>
+              )}
             </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </Modal>
+            <FeatureField
+              field={field}
+              value={values[field.key]}
+              options={options[field.key]}
+              onChange={(value) => state.updateValue(field.key, value)}
+              onBusy={setUploadBusy}
+            />
+          </View>
+        ))}
+        {optionsLoading && (
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <ActivityIndicator color={colors.accent} />
+            <Label style={{ color: colors.secondary }}>Loading your choices…</Label>
+          </View>
+        )}
+        <Notice message={formError} error />
+      </ScrollView>
+    </Sheet>
   );
 }

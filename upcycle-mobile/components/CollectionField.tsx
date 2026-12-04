@@ -1,6 +1,6 @@
-import { View, TextInput, Switch } from 'react-native';
+import { View, Switch } from 'react-native';
 import { Field, initialValues } from '../../shared/feature-client.mjs';
-import { Label, Control } from './WorkspaceShell';
+import { Label, Control, FieldInput, Surface } from './ui';
 import { useTheme } from '../context/ThemeContext';
 export default function CollectionField({
   field,
@@ -17,14 +17,12 @@ export default function CollectionField({
   return (
     <View style={{ gap: 12 }}>
       {value.map((item, index) => (
-        <View
+        <Surface
           key={index}
           style={{
             gap: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: 14,
-            padding: 12,
+            backgroundColor: colors.elevated,
+            padding: 16,
           }}
         >
           <Label style={{ fontSize: 12 }}>
@@ -46,36 +44,30 @@ export default function CollectionField({
                 <Switch
                   accessibilityLabel={child.label}
                   value={!!item[child.key]}
+                  trackColor={{ false: colors.border, true: colors.accent }}
                   onValueChange={(next) => update(index, child.key, next)}
                 />
               ) : (
-                <TextInput
+                <FieldInput
                   accessibilityLabel={child.label}
-                  value={item[child.key] || ''}
+                  value={String(item[child.key] ?? '')}
                   onChangeText={(next) => update(index, child.key, next)}
                   autoCapitalize={child.type === 'url' ? 'none' : 'sentences'}
-                  style={{
-                    color: colors.text,
-                    fontFamily: 'Jakarta-400',
-                    fontSize: 14,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    borderRadius: 14,
-                    padding: 12,
-                    minHeight: 44,
-                  }}
                 />
               )}
             </View>
           ))}
           <Control
             title="Remove entry"
+            destructive
+            icon="remove-circle-outline"
             onPress={() => onChange(value.filter((_, position) => position !== index))}
           />
-        </View>
+        </Surface>
       ))}
       <Control
         title={`Add ${field.label.toLowerCase()} entry`}
+        icon="add"
         onPress={() =>
           onChange([
             ...value,

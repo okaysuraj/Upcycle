@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../context/AuthContext';
-import { Control, Label } from './WorkspaceShell';
+import { Control, Label, Notice, Surface } from './ui';
+import { useTheme } from '../context/ThemeContext';
+import { type } from '../constants/design';
 export default function ProfilePhoto({ onSaved }: { onSaved: () => Promise<boolean> }) {
-  const { uploadProfilePic } = useAuth();
+  const { uploadProfilePic, user } = useAuth();
+  const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const upload = async () => {
@@ -27,20 +30,44 @@ export default function ProfilePhoto({ onSaved }: { onSaved: () => Promise<boole
     }
   };
   return (
-    <View style={{ gap: 10 }}>
-      <Label style={{ fontFamily: 'Jakarta-500' }}>Profile photo</Label>
+    <Surface style={{ gap: 16, alignItems: 'center', paddingVertical: 28 }}>
+      {user?.profilePicUrl ? (
+        <Image
+          source={{ uri: user.profilePicUrl }}
+          accessibilityLabel="Your profile photo"
+          style={{ width: 88, height: 88, borderRadius: 44 }}
+        />
+      ) : (
+        <View
+          style={{
+            width: 88,
+            height: 88,
+            borderRadius: 44,
+            backgroundColor: colors.tint,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Label style={{ fontSize: 34, fontWeight: '600', color: colors.accent }}>
+            {(user?.name || 'U').slice(0, 1).toUpperCase()}
+          </Label>
+        </View>
+      )}
+      <View style={{ alignItems: 'center', gap: 3 }}>
+        <Label style={type.heading}>{user?.name || 'Your account'}</Label>
+        <Label style={[type.footnote, { color: colors.secondary, textTransform: 'capitalize' }]}>
+          {user?.role?.toLowerCase().replaceAll('_', ' ')} · Upcycle community
+        </Label>
+      </View>
       <Control
-        title={busy ? 'Uploading…' : 'Choose and save photo'}
+        title={busy ? 'Saving photo…' : 'Change photo'}
+        icon="camera-outline"
         disabled={busy}
         onPress={() => {
           void upload();
         }}
       />
-      {error ? (
-        <Label accessibilityRole="alert" style={{ color: '#be123c' }}>
-          {error}
-        </Label>
-      ) : null}
-    </View>
+      <Notice message={error} error />
+    </Surface>
   );
 }

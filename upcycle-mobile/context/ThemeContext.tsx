@@ -2,17 +2,73 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColorScheme } from 'nativewind';
-import { themeTokens } from '../../shared/theme.mjs';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { palette, type ThemeColors } from '../constants/design';
 
 type Theme = 'light' | 'dark' | 'system';
 const Context = createContext<{
   theme: Theme;
   setTheme: (theme: Theme) => Promise<void>;
-  colors: typeof themeTokens.light;
+  colors: ThemeColors;
+  isDark: boolean;
+  reducedMotion: boolean;
+  reducedTransparency: boolean;
+  highContrast: boolean;
 } | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { colorScheme, setColorScheme } = useColorScheme();
   const [theme, setThemeState] = useState<Theme>('system');
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedTransparency, setReducedTransparency] = useState(false);
+  const [highContrast, setHighContrast] = useState(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReducedMotion)
+      .catch(() => {});
+    const subscriptions = [
+      AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion),
+    ];
+    if (Platform.OS === 'ios') {
+      void AccessibilityInfo.isReduceTransparencyEnabled()
+        .then(setReducedTransparency)
+        .catch(() => {});
+      subscriptions.push(
+        AccessibilityInfo.addEventListener('reduceTransparencyChanged', setReducedTransparency)
+      );
+      void AccessibilityInfo.isDarkerSystemColorsEnabled()
+        .then(setHighContrast)
+        .catch(() => {});
+      subscriptions.push(
+        AccessibilityInfo.addEventListener('darkerSystemColorsChanged', setHighContrast)
+      );
+    }
+    if (Platform.OS === 'android') {
+      void AccessibilityInfo.isHighTextContrastEnabled()
+        .then(setHighContrast)
+        .catch(() => {});
+      subscriptions.push(
+        AccessibilityInfo.addEventListener('highTextContrastChanged', setHighContrast)
+      );
+    }
+    const media =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? ([
+            [window.matchMedia('(prefers-reduced-motion: reduce)'), setReducedMotion],
+            [window.matchMedia('(prefers-reduced-transparency: reduce)'), setReducedTransparency],
+            [window.matchMedia('(prefers-contrast: more)'), setHighContrast],
+          ] as const)
+        : [];
+    const cleanups = media.map(([query, update]) => {
+      const sync = () => update(query.matches);
+      sync();
+      query.addEventListener('change', sync);
+      return () => query.removeEventListener('change', sync);
+    });
+    return () => {
+      subscriptions.forEach((subscription) => subscription.remove());
+      cleanups.forEach((cleanup) => cleanup());
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     void AsyncStorage.getItem('upcycle_theme')
@@ -32,9 +88,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState(value);
     setColorScheme(value);
   };
+  const isDark = colorScheme === 'dark';
+  const baseColors = palette[isDark ? 'dark' : 'light'];
+  const colors = highContrast
+    ? { ...baseColors, secondary: baseColors.text, border: baseColors.secondary }
+    : baseColors;
   return (
     <Context.Provider
-      value={{ theme, setTheme, colors: themeTokens[colorScheme === 'dark' ? 'dark' : 'light'] }}
+      value={{ theme, setTheme, colors, isDark, reducedMotion, reducedTransparency, highContrast }}
     >
       {children}
     </Context.Provider>

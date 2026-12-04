@@ -1,56 +1,67 @@
-// Render shared authentication forms using native controls.
-import {
-  View,
-  TextInput,
-  ScrollView,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { useState } from 'react';
+import { View, ScrollView, KeyboardAvoidingView, Platform, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useAuthForm } from '../../shared/use-auth-form.mjs';
-import { Label, Control } from './WorkspaceShell';
+import { Label, Control, Icon, IconButton, Touch, FieldInput, Notice } from './ui';
+import { layout, type } from '../constants/design';
+
 export default function AuthScreen({ mode = 'login' }: { mode?: string }) {
   const auth = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { colors, theme, setTheme } = useTheme();
+  const { colors, theme, setTheme, isDark } = useTheme();
+  const [appearanceError, setAppearanceError] = useState('');
   const state = useAuthForm(mode, auth, params, () => router.replace('/features/overview'));
   const { screen, values, update, busy, error, notice, unverified, showPassword, setShowPassword } =
     state;
-  const input = {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    minHeight: 44,
-    fontFamily: 'Jakarta-400',
-    fontSize: 14,
-    color: colors.text,
-  };
+  const isLogin = mode === 'login';
+  const title = isLogin
+    ? 'Welcome back.'
+    : mode === 'register'
+      ? 'A better campus\nstarts with you.'
+      : screen.title;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: 20,
-          borderBottomWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.surface,
-        }}
-      >
-        <Label style={{ fontFamily: 'Jakarta-700', fontSize: 19, color: colors.accent }}>
-          Upcycle
-        </Label>
-        <Control
-          title={`Theme: ${theme}`}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <View style={[layout.between, { paddingHorizontal: 24, paddingVertical: 8 }]}>
+        <Touch
+          accessibilityRole="button"
+          accessibilityLabel="Upcycle welcome"
+          onPress={() => router.push('/(auth)/welcome')}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <View style={[layout.row, { gap: 9 }]}>
+            <View
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 11,
+                backgroundColor: colors.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="leaf" size={19} color={colors.onAccent} />
+            </View>
+            <Label style={{ fontSize: 21, fontWeight: '700', letterSpacing: -0.7 }}>Upcycle</Label>
+          </View>
+        </Touch>
+        <IconButton
+          name={
+            theme === 'system'
+              ? 'phone-portrait-outline'
+              : isDark
+                ? 'moon-outline'
+                : 'sunny-outline'
+          }
+          label={`Appearance: ${theme}. Change appearance`}
           onPress={() => {
-            void setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light');
+            void setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light').catch(
+              (cause) => setAppearanceError(cause.message)
+            );
           }}
         />
       </View>
@@ -60,139 +71,244 @@ export default function AuthScreen({ mode = 'login' }: { mode?: string }) {
       >
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 20 }}
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 26,
+            paddingTop: 32,
+            paddingBottom: 24,
+            justifyContent: 'center',
+          }}
         >
-          <View
-            style={{
-              width: '100%',
-              maxWidth: 480,
-              alignSelf: 'center',
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              backgroundColor: colors.surface,
-              padding: 20,
-              gap: 20,
-            }}
-          >
-            <View style={{ gap: 8 }}>
-              <Label style={{ fontFamily: 'Jakarta-600', fontSize: 12, color: colors.accent }}>
-                Your campus workspace
+          <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 28 }}>
+            <View style={{ gap: 14 }}>
+              <View
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: 24,
+                  backgroundColor: colors.tint,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 6,
+                }}
+              >
+                <Icon
+                  name={
+                    ['forgot', 'reset'].includes(mode)
+                      ? 'key-outline'
+                      : mode === 'verify'
+                        ? 'mail-open-outline'
+                        : mode === 'mfa'
+                          ? 'shield-checkmark-outline'
+                          : 'leaf-outline'
+                  }
+                  size={33}
+                  color={colors.accent}
+                />
+              </View>
+              <Label style={[type.section, { color: colors.accent }]}>
+                Small actions. Lasting impact.
               </Label>
               <Label
                 accessibilityRole="header"
-                style={{ fontFamily: 'Jakarta-700', fontSize: 24, lineHeight: 32 }}
+                style={[type.largeTitle, { fontSize: 36, lineHeight: 42 }]}
               >
-                {screen.title}
+                {title}
               </Label>
-              <Label style={{ color: colors.secondary }}>{screen.description}</Label>
+              <Label style={{ color: colors.secondary }}>
+                {isLogin
+                  ? 'Your campus. Your community. A little greener, together.'
+                  : screen.description}
+              </Label>
             </View>
-            {screen.fields.map((field: any) => (
-              <View key={field.key} style={{ gap: 6 }}>
-                <Label style={{ fontFamily: 'Jakarta-500' }}>{field.label}</Label>
-                {field.type === 'select' ? (
-                  <View style={{ gap: 6 }}>
-                    {field.options.map((role: string) => (
-                      <Pressable
-                        key={role}
-                        accessibilityRole="radio"
-                        accessibilityLabel={role.toLowerCase()}
-                        accessibilityState={{ checked: values[field.key] === role }}
-                        onPress={() => update(field.key, role)}
-                        style={{
-                          ...input,
-                          borderColor: values[field.key] === role ? colors.accent : colors.border,
-                        }}
+            {!!screen.fields.length && (
+              <View style={{ gap: 20 }}>
+                {screen.fields.map((field: any) => (
+                  <View key={field.key} style={{ gap: 8 }}>
+                    <View style={layout.between}>
+                      <Label style={{ flex: 1, fontSize: 14, fontWeight: '600' }}>
+                        {field.label}
+                      </Label>
+                      {isLogin && field.type === 'password' && (
+                        <Touch
+                          accessibilityRole="button"
+                          onPress={() => router.push('/(auth)/forgot-password')}
+                          hitSlop={8}
+                          style={{ minHeight: 44, justifyContent: 'center' }}
+                        >
+                          <Label style={{ fontSize: 13, fontWeight: '500', color: colors.accent }}>
+                            Forgot password?
+                          </Label>
+                        </Touch>
+                      )}
+                    </View>
+                    {field.type === 'select' ? (
+                      <View
+                        accessibilityRole="radiogroup"
+                        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
                       >
-                        <Label>
-                          {values[field.key] === role ? '✓ ' : ''}
-                          {role.toLowerCase().replaceAll('_', ' ')}
-                        </Label>
-                      </Pressable>
-                    ))}
+                        {field.options.map((role: string) => {
+                          const selected = values[field.key] === role;
+                          return (
+                            <Touch
+                              key={role}
+                              accessibilityRole="radio"
+                              accessibilityLabel={role.toLowerCase()}
+                              accessibilityState={{ checked: selected }}
+                              onPress={() => update(field.key, role)}
+                              style={{
+                                flexGrow: 1,
+                                flexBasis: '28%',
+                                minHeight: 54,
+                                borderRadius: 14,
+                                paddingHorizontal: 8,
+                                paddingVertical: 14,
+                                borderWidth: 1,
+                                borderColor: selected ? colors.accent : colors.surface,
+                                backgroundColor: selected ? colors.tint : colors.surface,
+                              }}
+                            >
+                              <Label
+                                style={{
+                                  textTransform: 'capitalize',
+                                  textAlign: 'center',
+                                  fontSize: 13,
+                                  fontWeight: selected ? '600' : '400',
+                                  color: selected ? colors.accent : colors.text,
+                                }}
+                              >
+                                {role.toLowerCase().replaceAll('_', ' ')}
+                              </Label>
+                            </Touch>
+                          );
+                        })}
+                      </View>
+                    ) : (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <FieldInput
+                          accessibilityLabel={field.label}
+                          style={{ flex: 1 }}
+                          value={values[field.key]}
+                          onChangeText={(value) => update(field.key, value)}
+                          placeholder={
+                            field.type === 'email'
+                              ? 'you@campus.edu'
+                              : field.key === 'name'
+                                ? 'Your full name'
+                                : undefined
+                          }
+                          secureTextEntry={field.type === 'password' && !showPassword}
+                          autoCapitalize={field.key === 'name' ? 'words' : 'none'}
+                          autoCorrect={false}
+                          keyboardType={field.type === 'email' ? 'email-address' : 'default'}
+                          autoComplete={
+                            field.key === 'name'
+                              ? 'name'
+                              : field.type === 'email'
+                                ? 'email'
+                                : field.type === 'password'
+                                  ? isLogin
+                                    ? 'current-password'
+                                    : 'new-password'
+                                  : 'off'
+                          }
+                          returnKeyType={field.type === 'password' && isLogin ? 'go' : 'next'}
+                          onSubmitEditing={
+                            field.type === 'password' && isLogin
+                              ? () => {
+                                  if (!busy) void state.submit();
+                                }
+                              : undefined
+                          }
+                        />
+                        {field.type === 'password' && (
+                          <IconButton
+                            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                            label={showPassword ? 'Hide password' : 'Show password'}
+                            onPress={() => setShowPassword(!showPassword)}
+                          />
+                        )}
+                      </View>
+                    )}
                   </View>
-                ) : (
-                  <TextInput
-                    accessibilityLabel={field.label}
-                    style={input}
-                    value={values[field.key]}
-                    onChangeText={(value) => update(field.key, value)}
-                    secureTextEntry={field.type === 'password' && !showPassword}
-                    autoCapitalize={field.key === 'name' ? 'words' : 'none'}
-                    keyboardType={field.type === 'email' ? 'email-address' : 'default'}
-                    autoComplete={
-                      field.key === 'name'
-                        ? 'name'
-                        : field.type === 'email'
-                          ? 'email'
-                          : field.type === 'password'
-                            ? mode === 'login'
-                              ? 'current-password'
-                              : 'new-password'
-                            : 'off'
-                    }
+                ))}
+              </View>
+            )}
+            <View style={{ gap: 14 }}>
+              <Notice message={error || appearanceError} error />
+              <Notice message={notice} />
+              {screen.button && (
+                <Control
+                  title={busy ? 'Just a moment…' : screen.button}
+                  primary
+                  disabled={busy}
+                  icon={busy ? undefined : 'arrow-forward-outline'}
+                  onPress={() => {
+                    void state.submit();
+                  }}
+                  style={{ minHeight: 56 }}
+                />
+              )}
+              {unverified && (
+                <Control
+                  title="Resend verification link"
+                  disabled={busy}
+                  onPress={() => {
+                    void state.submit(true);
+                  }}
+                />
+              )}
+              <View style={{ alignItems: 'center', gap: 4 }}>
+                <Label style={[type.footnote, { color: colors.secondary }]}>
+                  {isLogin
+                    ? 'New to the community?'
+                    : mode === 'register'
+                      ? 'Already part of the community?'
+                      : 'Find your way back to your campus.'}
+                </Label>
+                <Control
+                  title={isLogin ? 'Create an account' : 'Sign in to Upcycle'}
+                  quiet
+                  onPress={() => router.push(isLogin ? '/(auth)/signup' : '/(auth)/login')}
+                />
+                {!isLogin && mode !== 'register' && (
+                  <Control
+                    title="Create an account"
+                    quiet
+                    onPress={() => router.push('/(auth)/signup')}
+                  />
+                )}
+                {mode === 'reset' && (
+                  <Control
+                    title="Request a new reset link"
+                    quiet
+                    onPress={() => router.push('/(auth)/forgot-password')}
                   />
                 )}
               </View>
-            ))}
-            {screen.fields.some((field: any) => field.type === 'password') && (
-              <Control
-                title={showPassword ? 'Hide password' : 'Show password'}
-                onPress={() => setShowPassword(!showPassword)}
-              />
-            )}
-            {screen.button && (
-              <Control
-                title={busy ? 'Please wait…' : screen.button}
-                primary
-                disabled={busy}
-                onPress={() => {
-                  void state.submit();
-                }}
-              />
-            )}
-            {!!error && (
-              <Label
-                accessibilityRole="alert"
-                style={{ color: colors.canvas === '#121413' ? '#fb7185' : '#be123c' }}
-              >
-                {error}
-              </Label>
-            )}
-            {!!notice && (
-              <Label accessibilityRole="alert" style={{ color: colors.accent }}>
-                {notice}
-              </Label>
-            )}
-            {unverified && (
-              <Control
-                title="Resend verification link"
-                disabled={busy}
-                onPress={() => {
-                  void state.submit(true);
-                }}
-              />
-            )}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {mode !== 'login' && (
-                <Control title="Sign in" onPress={() => router.push('/(auth)/login')} />
-              )}
-              {mode !== 'register' && (
-                <Control title="Create account" onPress={() => router.push('/(auth)/signup')} />
-              )}
-              {['login', 'reset'].includes(mode) && (
-                <Control
-                  title="Forgot password?"
-                  onPress={() => router.push('/(auth)/forgot-password')}
-                />
-              )}
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-              <Control title="Terms of service" onPress={() => router.push('/(auth)/terms')} />
-              <Control
-                title="Privacy policy"
-                onPress={() => router.push('/(auth)/privacy-policy')}
-              />
+            <View style={{ gap: 10, paddingTop: 6 }}>
+              <View style={{ height: 1, backgroundColor: colors.border }} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                }}
+              >
+                <Control
+                  title="Terms of service"
+                  quiet
+                  onPress={() => router.push('/(auth)/terms')}
+                />
+                <Control
+                  title="Privacy policy"
+                  quiet
+                  onPress={() => router.push('/(auth)/privacy-policy')}
+                />
+              </View>
             </View>
           </View>
         </ScrollView>

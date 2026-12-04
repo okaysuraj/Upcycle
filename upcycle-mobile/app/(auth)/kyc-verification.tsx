@@ -5,7 +5,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { Label, Control } from '../../components/WorkspaceShell';
+import { Label, Control, Icon, IconButton, Surface, Notice } from '../../components/ui';
+import { layout, type } from '../../constants/design';
 export default function KycVerification() {
   const router = useRouter();
   const { authFetchJson, user } = useAuth();
@@ -66,25 +67,38 @@ export default function KycVerification() {
   }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
-        <View
-          style={{
-            width: '100%',
-            maxWidth: 480,
-            alignSelf: 'center',
-            padding: 20,
-            gap: 20,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: 14,
-            backgroundColor: colors.surface,
-          }}
-        >
-          <Label style={{ fontSize: 12, color: colors.accent }}>Vendor verification</Label>
-          <Label
-            accessibilityRole="header"
-            style={{ fontSize: 24, lineHeight: 32, fontFamily: 'Jakarta-700' }}
+      <View style={[layout.between, { paddingHorizontal: 22, paddingVertical: 10 }]}>
+        <IconButton
+          name="chevron-back"
+          label="Back to overview"
+          onPress={() => router.replace('/features/overview')}
+        />
+        <Label style={{ fontWeight: '600' }}>Vendor verification</Label>
+        <View style={{ width: 44 }} />
+      </View>
+      <ScrollView
+        contentContainerStyle={{
+          padding: 22,
+          gap: 24,
+          maxWidth: 560,
+          alignSelf: 'center',
+          width: '100%',
+        }}
+      >
+        <View style={{ gap: 20 }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 22,
+              backgroundColor: colors.tint,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
+            <Icon name="shield-checkmark-outline" size={30} color={colors.accent} />
+          </View>
+          <Label accessibilityRole="header" style={type.largeTitle}>
             Submit documents for review
           </Label>
           <Label style={{ color: colors.secondary }}>
@@ -93,16 +107,20 @@ export default function KycVerification() {
           </Label>
           {user?.role === 'VENDOR' ? (
             <>
-              <Label>Documents</Label>
+              <Label style={{ fontWeight: '600' }}>Your documents</Label>
               <Control
                 title="Choose documents"
+                icon="document-attach-outline"
                 disabled={busy}
                 onPress={() => {
                   void choose();
                 }}
               />
               {files.map((file) => (
-                <Label key={file.uri}>{file.name}</Label>
+                <Surface key={file.uri} style={[layout.row, { padding: 16 }]}>
+                  <Icon name="document-outline" color={colors.accent} />
+                  <Label style={{ flex: 1, fontSize: 14 }}>{file.name}</Label>
+                </Surface>
               ))}
               <Label style={{ fontSize: 12, color: colors.secondary }}>
                 PDF or image, up to 10 MB each. Maximum three files.
@@ -111,6 +129,7 @@ export default function KycVerification() {
                 <Switch
                   accessibilityLabel="Authorized to submit documents"
                   value={agreed}
+                  trackColor={{ false: colors.elevated, true: colors.accent }}
                   onValueChange={setAgreed}
                 />
                 <Label style={{ flex: 1 }}>
@@ -119,7 +138,7 @@ export default function KycVerification() {
                 </Label>
               </View>
               <Control
-                title={busy ? 'Uploading?' : 'Submit for review'}
+                title={busy ? 'Submitting…' : 'Submit for review'}
                 primary
                 disabled={busy || !files.length || !agreed}
                 onPress={() => {
@@ -132,16 +151,13 @@ export default function KycVerification() {
               Sign in with a vendor account to submit documents.
             </Label>
           )}
-          {!!error && (
-            <Label
-              accessibilityRole="alert"
-              style={{ color: colors.canvas === '#121413' ? '#fb7185' : '#be123c' }}
-            >
-              {error}
-            </Label>
-          )}
-          {!!notice && <Label style={{ color: colors.accent }}>{notice}</Label>}
-          <Control title="Cancel" onPress={() => router.replace('/features/overview')} />
+          <Notice message={error} error />
+          <Notice message={notice} />
+          <Control
+            title="Back to overview"
+            quiet
+            onPress={() => router.replace('/features/overview')}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>

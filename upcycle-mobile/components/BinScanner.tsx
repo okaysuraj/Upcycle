@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { View, TextInput } from 'react-native';
+import { View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Label, Control } from './WorkspaceShell';
+import { Label, Control, FieldInput, Notice, Surface } from './ui';
 import { useTheme } from '../context/ThemeContext';
 export default function BinScanner({
   records,
@@ -36,31 +36,29 @@ export default function BinScanner({
     else setError('Camera permission was denied. Select a saved bin below.');
   };
   return (
-    <View style={{ gap: 12 }}>
-      <Label style={{ fontFamily: 'Jakarta-600' }}>Find a saved bin</Label>
+    <Surface style={{ gap: 16 }}>
+      <Label style={{ fontWeight: '600', fontSize: 20 }}>Find a bin</Label>
+      <Label style={{ color: colors.secondary, fontSize: 14 }}>
+        Scan its QR code or enter the bin ID below.
+      </Label>
       <Control
         title={enabled ? 'Stop camera' : 'Scan QR code'}
+        icon={enabled ? 'stop-circle-outline' : 'scan-outline'}
+        primary
         onPress={() => {
           void camera().catch((cause) => setError(cause.message));
         }}
       />
       {enabled && (
         <CameraView
-          style={{ height: 280 }}
+          style={{ height: 280, borderRadius: 20, overflow: 'hidden' }}
           facing="back"
           barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={(result) => choose(result.data)}
         />
       )}
-      <TextInput
-        style={{
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 14,
-          padding: 12,
-          color: colors.text,
-          fontFamily: 'Jakarta-400',
-        }}
+      <FieldInput
+        style={{ backgroundColor: colors.elevated }}
         accessibilityLabel="Bin ID"
         placeholder="Enter bin ID"
         placeholderTextColor={colors.secondary}
@@ -68,7 +66,18 @@ export default function BinScanner({
         onChangeText={setId}
         autoCapitalize="none"
       />
-      <Control title="Find bin" onPress={() => choose(id)} />
+      <Control title="Find bin" icon="search-outline" onPress={() => choose(id)} />
+      {!!id && (
+        <Control
+          title="Show all bins"
+          quiet
+          onPress={() => {
+            setId('');
+            onSelect('');
+            setError('');
+          }}
+        />
+      )}
       {records.map((record) => (
         <Control
           key={record.id}
@@ -76,11 +85,7 @@ export default function BinScanner({
           onPress={() => choose(record.id)}
         />
       ))}
-      {error ? (
-        <Label accessibilityRole="alert" style={{ color: '#be123c' }}>
-          {error}
-        </Label>
-      ) : null}
-    </View>
+      <Notice message={error} error />
+    </Surface>
   );
 }

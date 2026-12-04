@@ -3,7 +3,7 @@ import { View, Platform, Linking } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { Label, Control } from './WorkspaceShell';
+import { Label, Control, Notice } from './ui';
 export default function AssetField({
   field,
   value,
@@ -71,6 +71,7 @@ export default function AssetField({
     <View style={{ gap: 8 }}>
       <Control
         title={busy ? 'Uploading image…' : 'Choose image'}
+        icon="image-outline"
         disabled={busy}
         onPress={() => {
           void upload();
@@ -88,14 +89,7 @@ export default function AssetField({
           Open saved image
         </Label>
       ))}
-      {error ? (
-        <Label
-          accessibilityRole="alert"
-          style={{ color: colors.canvas === '#121413' ? '#fb7185' : '#be123c' }}
-        >
-          {error}
-        </Label>
-      ) : null}
+      <Notice message={error} error />
     </View>
   );
 }
