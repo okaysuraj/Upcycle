@@ -24,8 +24,8 @@ generated/
 *.mobileprovision
 
 # Expo generates these native projects from app.json
-/upcycle-mobile/ios/
-/upcycle-mobile/android/
+/mobile/ios/
+/mobile/android/
 expo-env.d.ts
 .kotlin/
 .metro-health-check*

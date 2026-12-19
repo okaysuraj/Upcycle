@@ -1,11 +1,11 @@
 // Keep the web session and saved application profile in sync.
-import { fetchWithTimeout } from '../../../shared/request.mjs';
+import { fetchWithTimeout } from '../lib/request.mjs';
 import { createContext, useContext, useState, useEffect } from 'react';
 import * as sdk from 'firebase/auth';
 import {
   registerAccount,
   resendVerification as resendAccountVerification,
-} from '../../../shared/auth-actions.mjs';
+} from '../lib/auth-actions.mjs';
 import { auth } from '../config/firebase';
 import { authFetch, authFetchJson, API_BASE_URL } from '../utils/authFetch';
 import {

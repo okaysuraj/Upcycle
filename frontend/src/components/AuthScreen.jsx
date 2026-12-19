@@ -1,7 +1,7 @@
 // Render shared authentication forms using the web session provider.
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useAuthForm } from '../../../shared/use-auth-form.mjs';
+import { useAuthForm } from '../lib/use-auth-form.mjs';
 import Button from './ui/Button';
 import Card from './ui/Card';
 

@@ -1,18 +1,52 @@
 // Render stored values and nested details without changing the records.
 import Button from '../ui/Button';
-import { formatValue } from '../../../../shared/feature-client.mjs';
+import { formatValue } from '../../lib/feature-client.mjs';
 
 export function Value({ value }) {
-  if (typeof value === 'string' && /^https?:\/\//i.test(value)) {
+  if (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) &&
+    !Number.isNaN(Date.parse(value))
+  ) {
     return (
-      <a
-        href={value}
-        target="_blank"
-        rel="noreferrer"
-        className="text-[var(--accent-emerald)] font-medium underline hover:opacity-80 dark:text-[var(--accent-emerald)]"
-      >
-        Open document or lesson
-      </a>
+      <span className="tabular-nums">
+        {new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+      </span>
+    );
+  }
+  if (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((entry) => typeof entry === 'string' && /^https:\/\//i.test(entry))
+  ) {
+    return (
+      <div className="space-y-2.5">
+        {value.map((url, index) => (
+          <Value key={`${url}-${index}`} value={url} />
+        ))}
+      </div>
+    );
+  }
+  if (typeof value === 'string' && /^https?:\/\//i.test(value)) {
+    const isImage = /\.(jpe?g|png|webp|avif)(\?|$)/i.test(value);
+    return (
+      <div className="space-y-2">
+        {isImage && (
+          <img
+            src={value}
+            alt="Saved image attachment"
+            className="w-full max-w-sm aspect-[16/10] object-cover rounded-xl border border-stone-200 dark:border-stone-700"
+          />
+        )}
+        <a
+          href={value}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-block text-[var(--accent-emerald)] font-medium underline hover:opacity-80 dark:text-[var(--accent-emerald)]"
+        >
+          Open attachment
+        </a>
+      </div>
     );
   }
   return <span className="tabular-nums">{formatValue(value)}</span>;

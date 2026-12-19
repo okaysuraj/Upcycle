@@ -4,12 +4,32 @@ import FeatureForm from './features/FeatureForm';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useFeatureData } from '../../../shared/use-feature.mjs';
-import { filterRecords, permitted } from '../../../shared/feature-client.mjs';
-import { downloadRecords } from '../../../shared/reports.mjs';
+import { useFeatureData } from '../lib/use-feature.mjs';
+import { filterRecords, permitted } from '../lib/feature-client.mjs';
+import { downloadRecords } from '../lib/reports.mjs';
 import Button from './ui/Button';
 import BinScanner from './BinScanner';
 import ProfilePhoto from './ProfilePhoto';
+import OverviewContent from './OverviewContent';
+
+const descriptions = {
+  waste: 'A record of the little things that add up.',
+  events: 'Good things happen when we show up.',
+  listings: 'Find something useful. Give something a second life.',
+  impact: 'Your contribution, at a glance.',
+  goals: 'Small steps toward a more sustainable campus.',
+  profile: 'Your place in a better campus.',
+  posts: 'Ideas, updates, and a little inspiration.',
+  courses: 'A little knowledge goes a long way.',
+  rewards: 'Explore what your points can do.',
+  search: 'Find what you need across your workspace.',
+};
+
+const createLabels = {
+  waste: 'Log waste',
+  events: 'Create event',
+  listings: 'Add listing',
+};
 
 export default function FeatureScreen({ feature: suppliedKey, startCreate = false }) {
   const auth = useAuth();
@@ -39,6 +59,16 @@ export default function FeatureScreen({ feature: suppliedKey, startCreate = fals
 
   if (!feature) return <p role="alert">Feature not found.</p>;
 
+  const isOverview = key === 'overview';
+  const heading = isOverview ? `Hello, ${auth.user?.name?.split(' ')[0] || 'there'}.` : feature.title;
+  const eyebrow = isOverview
+    ? auth.user?.campus?.name || 'Your campus, connected'
+    : feature.group;
+  const subtitle = isOverview
+    ? 'Let’s make a little difference today.'
+    : descriptions[key] || feature.note || 'View and manage saved records.';
+  const createLabel = createLabels[key] || 'Add record';
+
   const rows = filterRecords(records, query, feature.columns).filter(
     (record) => feature.kind !== 'scan' || !scanId || record.id === scanId
   );
@@ -58,13 +88,13 @@ export default function FeatureScreen({ feature: suppliedKey, startCreate = fals
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200/80 pb-5 dark:border-stone-800">
         <div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60">
-            {feature.group}
+            {eyebrow}
           </span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
-            {feature.title}
+            {heading}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-            {feature.note || 'View and manage saved records.'}
+            {subtitle}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -72,8 +102,8 @@ export default function FeatureScreen({ feature: suppliedKey, startCreate = fals
             {loading ? 'Loading…' : 'Refresh'}
           </Button>
           {feature.create && permitted(feature.create, auth.user) && (
-            <Button disabled={busy} onClick={() => state.openForm(feature.create)}>
-              Add record
+            <Button disabled={busy} onClick={() => state.openForm(feature.create, {}, createLabel)}>
+              {createLabel}
             </Button>
           )}
         </div>
@@ -98,14 +128,19 @@ export default function FeatureScreen({ feature: suppliedKey, startCreate = fals
       )}
 
       {/* Embedded Kind Screens */}
-      {feature.kind === 'scan' && <BinScanner records={records} onSelect={setScanId} />}
-      {key === 'profile' && <ProfilePhoto onSaved={state.reload} />}
+      {feature.kind === 'scan' && !loading && !error && (
+        <BinScanner records={records} onSelect={setScanId} />
+      )}
 
       {!loading && !error && (
+        isOverview ? (
+          <OverviewContent summary={records[0] || {}} />
+        ) : (
         <>
+          {key === 'profile' && <ProfilePhoto onSaved={state.reload} />}
           {/* Controls & Search Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {feature.kind !== 'metrics' && (
+            {feature.kind !== 'metrics' && feature.kind !== 'profile' && (
               <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                 <label className="relative block">
                   <span className="sr-only">Search {feature.title}</span>
@@ -169,6 +204,7 @@ export default function FeatureScreen({ feature: suppliedKey, startCreate = fals
             setSelected={setSelected}
           />
         </>
+        )
       )}
 
       {loading && (

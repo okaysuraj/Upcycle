@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { catalog, permitted } from '../../../shared/feature-client.mjs';
+import { catalog, permitted } from '../lib/feature-client.mjs';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import ThemeToggle from '../components/ThemeToggle';
@@ -16,7 +16,9 @@ export default function WorkspaceLayout() {
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
 
-  const available = catalog.filter((feature) => permitted(feature, auth.user));
+  const available = catalog.filter(
+    (feature) => permitted(feature, auth.user) && feature.key !== 'deactivate'
+  );
   const groups = Array.from(new Set(available.map((feature) => feature.group)));
 
   const navigation = (
@@ -67,6 +69,14 @@ export default function WorkspaceLayout() {
         >
           <span className="material-symbols-outlined text-[18px]">lock_reset</span>
           <span>Password reset</span>
+        </Link>
+        <Link
+          to="/settings/deactivate"
+          onClick={() => setMenu(false)}
+          className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-rose-700 dark:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-950/30 transition-colors"
+        >
+          <span className="material-symbols-outlined text-[18px]">person_remove</span>
+          <span>Deactivate account</span>
         </Link>
       </section>
     </div>

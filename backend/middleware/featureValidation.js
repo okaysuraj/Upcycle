@@ -1,5 +1,5 @@
 // Both clients and the API validate the same supported forms.
-const features = require('../../shared/features.mjs').default;
+const features = require('../features/index.mjs').default;
 const valueAt = (object, key) => key.split('.').reduce((value, part) => value?.[part], object);
 function validateFields(fields, body) {
   for (const field of fields || []) {

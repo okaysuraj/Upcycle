@@ -1,5 +1,5 @@
 // Choose an input from the shared field definition.
-import { getValue } from '../../../../shared/feature-client.mjs';
+import { getValue } from '../../lib/feature-client.mjs';
 import CollectionField from '../CollectionField';
 import AssetField from '../AssetField';
 

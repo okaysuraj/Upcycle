@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../utils/authFetch';
-import { fetchWithTimeout } from '../../../shared/request.mjs';
+import { fetchWithTimeout } from '../lib/request.mjs';
 
 export default function LandingPage() {
   const { user, firebaseUser } = useAuth();

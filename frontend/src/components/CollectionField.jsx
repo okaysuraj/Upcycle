@@ -1,4 +1,4 @@
-import { initialValues } from '../../../shared/feature-client.mjs';
+import { initialValues } from '../lib/feature-client.mjs';
 import Button from './ui/Button';
 export default function CollectionField({ field, value = [], onChange }) {
   const update = (index, key, next) =>

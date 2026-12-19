@@ -1,6 +1,6 @@
 // Attach Firebase tokens and surface API failures to the web workspace.
 import { auth } from '../config/firebase';
-import { apiRequestURL, fetchWithTimeout } from '../../../shared/request.mjs';
+import { apiRequestURL, fetchWithTimeout } from '../lib/request.mjs';
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '/api')

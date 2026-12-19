@@ -1,6 +1,6 @@
 // Display metrics or saved records, including their permitted actions.
 import { Link } from 'react-router-dom';
-import { getValue, permitted, visibleActions } from '../../../../shared/feature-client.mjs';
+import { getValue, permitted, visibleActions } from '../../lib/feature-client.mjs';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 import { Value, NestedContent } from './RecordValues';
